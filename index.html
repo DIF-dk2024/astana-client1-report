@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Персональный разбор · Numerical Research</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root{
+    --bg:#0b0b0c;
+    --card:#141417;
+    --ink:#e9eaee;
+    --muted:#a2a6b0;
+    --accent:#7dd3fc;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+  }
+  .wrap{
+    max-width:1320px;
+    margin:20px auto;
+    padding:0 16px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  h1{
+    margin:0;
+    font-size:clamp(18px,3vw,24px);
+  }
+  .subtitle{
+    font-size:13px;
+    color:var(--muted);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:14px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid #1f2024;
+    border-radius:14px;
+    padding:12px;
+  }
+  .panel{display:grid;gap:8px}
+  .panel .panel-controls{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .panel .panel-controls label{
+    font-size:12px;
+    color:var(--muted);
+  }
+  .panel .panel-controls input{
+    width:110px;
+    background:#0f0f12;
+    border:1px solid #2a2b30;
+    border-radius:10px;
+    color:var(--ink);
+    padding:6px 8px;
+  }
+  .panel .panel-controls button{
+    background:#0f0f12;
+    border:1px solid #2a2b30;
+    border-radius:10px;
+    color:var(--ink);
+    padding:6px 10px;
+    cursor:pointer;
+  }
+  .panel .panel-controls button:hover{border-color:#3b3b42}
+  .chart{
+    width:100%;
+    height:360px;
+  }
+  .stats{
+    font-size:12px;
+    color:var(--muted);
+  }
+  .stats b{color:var(--ink)}
+  #links{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:6px;
+    font-size:12px;
+  }
+  a{color:var(--accent)}
+  #log{
+    font-size:12px;
+    color:var(--muted);
+    white-space:pre-wrap;
+    margin-top:6px;
+  }
+  @media (max-width:640px){
+    .chart{height:260px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Персональный разбор</h1>
+      <div class="subtitle">
+        Данные: client_zero_target_clean.csv · 2–3 комнаты, 35–40 млн ₸
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- ЦЕНА -->
+    <div class="card panel">
+      <div class="panel-controls" data-key="price">
+        <strong>Цена</strong>
+        <label>Бины</label><input id="bins_price" type="number" min="5" max="200" step="1" value="40" />
+        <label>Мин</label><input id="min_price" type="number" placeholder="auto" />
+        <label>Макс</label><input id="max_price" type="number" placeholder="auto" />
+        <button data-apply="price">Применить</button>
+        <button data-reset="price" title="Сбросить фильтр и выделение для цены">Сброс</button>
+      </div>
+      <div id="chart_price" class="chart"></div>
+      <div id="stats_price" class="stats"></div>
+    </div>
+
+    <!-- ЦЕНА ЗА М² -->
+    <div class="card panel">
+      <div class="panel-controls" data-key="ppm2">
+        <strong>Цена за м²</strong>
+        <label>Бины</label><input id="bins_ppm2" type="number" min="5" max="200" step="1" value="40" />
+        <label>Мин</label><input id="min_ppm2" type="number" placeholder="auto" />
+        <label>Макс</label><input id="max_ppm2" type="number" placeholder="auto" />
+        <button data-apply="ppm2">Применить</button>
+        <button data-reset="ppm2" title="Сбросить фильтр и выделение для цены за м²">Сброс</button>
+      </div>
+      <div id="chart_ppm2" class="chart"></div>
+      <div id="stats_ppm2" class="stats"></div>
+    </div>
+
+    <!-- ПЛОЩАДЬ -->
+    <div class="card panel">
+      <div class="panel-controls" data-key="area">
+        <strong>Площадь</strong>
+        <label>Бины</label><input id="bins_area" type="number" min="5" max="200" step="1" value="40" />
+        <label>Мин</label><input id="min_area" type="number" placeholder="auto" />
+        <label>Макс</label><input id="max_area" type="number" placeholder="auto" />
+        <button data-apply="area">Применить</button>
+        <button data-reset="area" title="Сбросить фильтр и выделение для площади">Сброс</button>
+      </div>
+      <div id="chart_area" class="chart"></div>
+      <div id="stats_area" class="stats"></div>
+    </div>
+
+    <!-- ЭТАЖ -->
+    <div class="card panel">
+      <div class="panel-controls" data-key="floor">
+        <strong>Этаж</strong>
+        <label>Бины</label><input id="bins_floor" type="number" min="1" max="100" step="1" value="30" />
+        <label>Мин</label><input id="min_floor" type="number" placeholder="auto" />
+        <label>Макс</label><input id="max_floor" type="number" placeholder="auto" />
+        <button data-apply="floor">Применить</button>
+        <button data-reset="floor" title="Сбросить фильтр и выделение для этажа">Сброс</button>
+      </div>
+      <div id="chart_floor" class="chart"></div>
+      <div id="stats_floor" class="stats"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:6px 0">Ссылки на объявления</h3>
+    <p class="subtitle" style="margin-bottom:6px;">
+      Показаны ссылки из персональной выборки (sample50.csv). При выделении на гистограммах
+      список сужается до пересечения с текущим фильтром.
+    </p>
+    <div id="links"><em style="color:var(--muted)">Загрузка ссылок…</em></div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const charts  = {price:'chart_price', ppm2:'chart_ppm2', area:'chart_area', floor:'chart_floor'};
+  const statsDiv= {price:'stats_price', ppm2:'stats_ppm2', area:'stats_area', floor:'stats_floor'};
+
+  let rows = []; // {price, area, ppm2, floor, url}
+  const filters = {
+    price:{min:null,max:null,nbins:40},
+    ppm2 :{min:null,max:null,nbins:40},
+    area :{min:null,max:null,nbins:40},
+    floor:{min:null,max:null,nbins:30}
+  };
+  const brush = {price:null, ppm2:null, area:null, floor:null};
+
+  // sample50: массив объектов {url, label}
+  let sampleLinks = [];
+
+  const isHttp = s=>/^https?:\/\//i.test(String(s||''));
+  const fmt = n=> new Intl.NumberFormat('ru-RU').format(Math.round(n || 0));
+  const quantile=(arr,q)=>{
+    if(!arr.length) return NaN;
+    const a=[...arr].sort((x,y)=>x-y);
+    const p=(a.length-1)*q;
+    const b=Math.floor(p);
+    const r=p-b;
+    return a[b]+(a[b+1]!==undefined?r*(a[b+1]-a[b]):0);
+  };
+  const normalize = s => String(s||'').replace(/\u202f/g,' ').replace(/\u00A0/g,' ').trim();
+
+  function parseCSV(text){
+    const head = (text.split(/\r?\n/)[0]||'');
+    let delim = head.split(';').length > head.split(',').length ? ';' : ',';
+    const out=[]; let row=[]; let field=''; let q=false;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(ch==='"'){
+        if(q && text[i+1]==='"'){ field+='"'; i++; }
+        else { q=!q; }
+      } else if(!q && ch===delim){ row.push(field); field=''; }
+      else if(!q && (ch==='\n'||ch==='\r')){
+        if(ch==='\r'&&text[i+1]==='\n') i++;
+        row.push(field); field='';
+        out.push(row.map(normalize)); row=[];
+      } else {
+        field+=ch;
+      }
+    }
+    if(field!=='' || row.length){
+      row.push(field);
+      out.push(row.map(normalize));
+    }
+    return out.filter(r=>r.some(c=>c && c!=='')).map(r=>r.map(c=>c.trim()));
+  }
+
+  const headerIndex=(headers,aliases)=>{
+    const norm=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+    const map=new Map(headers.map((h,i)=>[norm(h),i]));
+    for(const a of aliases){
+      const idx=map.get(norm(a));
+      if(Number.isInteger(idx)) return idx;
+    }
+    return null;
+  };
+
+  function parseAny(text){
+    text = text.replace(/\r\n/g,'\n');
+    const first = text.split('\n')[0]||'';
+    const looksCSV = /[,;].+/.test(first);
+    if(looksCSV){
+      const arr = parseCSV(text);
+      if(arr.length>=2){
+        const head = arr[0];
+        const data = arr.slice(1);
+        const iPrice = headerIndex(head, ['Price','Цена','Price (KZT)','Price KZT']);
+        const iArea  = headerIndex(head, ['Size (m²)','Size (m2)','Size m2','Area','Площадь']);
+        const iFloor = headerIndex(head, ['Floor','Этаж']);
+        const iLink  = headerIndex(head, ['Link','URL','Url','Ссылка']);
+        const out=[];
+        for(const p of data){
+          const url = iLink!=null && p[iLink] ? p[iLink] : (p.find(isHttp)||'');
+          let price=null;
+          if(iPrice!=null && p[iPrice]){
+            const digits=String(p[iPrice]).replace(/^от\s*/i,'').replace(/[^0-9]/g,'');
+            if(digits.length>=5) price=Number(digits);
+          }
+          let area=null;
+          if(iArea!=null && p[iArea]){
+            const val=Number(String(p[iArea]).replace(',','.'));
+            if(Number.isFinite(val)) area=val;
+          }
+          let floor=null;
+          if(iFloor!=null && p[iFloor]){
+            const raw=String(p[iFloor]);
+            const m=raw.match(/(\d+)\s*\/\s*(\d+)/) || raw.match(/(\d+)/);
+            if(m) floor=Number(m[1]);
+          }
+          const ppm2 = (Number.isFinite(price)&&Number.isFinite(area)&&area>0)? price/area : null;
+          if(price!=null || area!=null || floor!=null) out.push({price, area, ppm2, floor, url});
+        }
+        if(out.length) return out;
+      }
+    }
+    // Fallback на pipe-формат — на этой странице, скорее всего, не нужен,
+    // но оставляем как резерв.
+    const lines = text.split('\n').filter(Boolean);
+    const arrays = lines.map(ln=> ln.includes(' | ')? ln.split(' | ').map(normalize) : ln.split('|').map(normalize));
+    const counts={};
+    for(let k=0;k<Math.min(arrays.length,800);k++){
+      const parts=arrays[k];
+      const L=Math.min(12,parts.length);
+      for(let i=0;i<L;i++){
+        const d=String(parts[i]).replace(/^от\s*/i,'').replace(/[^0-9]/g,'');
+        if(d.length>=5) counts[i]=(counts[i]||0)+1;
+      }
+    }
+    let iPrice=null, best=-1;
+    for(const [i,sc] of Object.entries(counts)){
+      const s=+sc;
+      if(s>best){best=s; iPrice=+i;}
+    }
+    const out=[];
+    for(const parts of arrays){
+      const line = parts.join(' | ');
+      const url = parts.find(isHttp) || (line.match(/https?:\/\/\S+/i)||[])[0] || '';
+      let price=null;
+      if(iPrice!=null && parts[iPrice]){
+        const d=String(parts[iPrice]).replace(/^от\s*/i,'').replace(/[^0-9]/g,'');
+        if(d.length>=5) price=Number(d);
+      }
+      if(price==null){
+        const m=line.match(/(?:^|\s|\|)(?:от\s*)?([\d\s\u00A0\u202f]{5,})(?:\s*(?:₸|〒|KZT|тг|тенге))?(?=$|\s|\|)/i);
+        if(m) price=Number(m[1].replace(/[^0-9]/g,''));
+      }
+      const ma = line.match(/([\d\.,]+)\s*(?:м2|м²|m2|sqm)/i);
+      const area = ma? Number(ma[1].replace(',','.').replace(/\s/g,'')) : null;
+      const mf = line.match(/(\d+)\s*\/\s*(\d+)\s*(?:этаж|эт\.?)/i) || line.match(/(\d+)\s*(?:этаж|эт\.?)/i);
+      const floor = mf? Number(mf[1]) : null;
+      const ppm2 = (Number.isFinite(price)&&Number.isFinite(area)&&area>0)? price/area : null;
+      if(price!=null || area!=null || floor!=null) out.push({price, area, ppm2, floor, url});
+    }
+    return out;
+  }
+
+  const statsLine = arr => {
+    if(!arr.length) return 'n=0';
+    const s=arr.reduce((a,b)=>a+b,0);
+    const mean=s/arr.length;
+    const med=quantile(arr,0.5);
+    const p10=quantile(arr,0.1);
+    const p90=quantile(arr,0.9);
+    const min=Math.min(...arr);
+    const max=Math.max(...arr);
+    return `n=${arr.length}, min=${fmt(min)}, p10=${fmt(p10)}, med=${fmt(med)}, mean=${fmt(mean)}, p90=${fmt(p90)}, max=${fmt(max)}`;
+  };
+
+  function rowPasses(r){
+    for(const key of Object.keys(filters)){
+      const f = filters[key];
+      const v = r[key];
+      if(f.min!=null && !(Number.isFinite(v) && v>=f.min)) return false;
+      if(f.max!=null && !(Number.isFinite(v) && v<=f.max)) return false;
+      const b = brush[key];
+      if(b && !(Number.isFinite(v) && v>=b.xmin && v<=b.xmax)) return false;
+    }
+    return true;
+  }
+
+  function splitSel(){
+    const sel=[], rest=[];
+    for(const r of rows){
+      (rowPasses(r)?sel:rest).push(r);
+    }
+    return {sel,rest};
+  }
+
+  function drawOne(key, title){
+    const {sel} = splitSel();
+    const xAll = rows.map(r=>r[key]).filter(Number.isFinite);
+    const xSel = sel.map(r=>r[key]).filter(Number.isFinite);
+    const nbins = filters[key].nbins || 40;
+    const data=[
+      {type:'histogram', x:xAll, nbinsx:nbins, name:'Все',       opacity:0.35},
+      {type:'histogram', x:xSel, nbinsx:nbins, name:'Выделено', opacity:0.95}
+    ];
+    const layout={
+      paper_bgcolor:'#141417',
+      plot_bgcolor:'#141417',
+      font:{color:'#e9eaee'},
+      margin:{l:50,r:20,t:20,b:50},
+      barmode:'overlay',
+      xaxis:{title:title,gridcolor:'#22232a',tickformat:',d'},
+      yaxis:{title:'Количество',gridcolor:'#22232a'},
+      dragmode:'select'
+    };
+    layout.selectdirection='h';
+
+    Plotly.newPlot(charts[key], data, layout, {responsive:true,displaylogo:false}).then(()=>{
+      const el = document.getElementById(charts[key]);
+      el.on('plotly_selected', ev=>{
+        let xmin=null, xmax=null;
+        if(ev && ev.range && ev.range.x){
+          xmin=ev.range.x[0]; xmax=ev.range.x[1];
+        } else if(ev && ev.points && ev.points.length){
+          const xs=ev.points.map(p=>p.x);
+          xmin=Math.min(...xs); xmax=Math.max(...xs);
+        }
+        brush[key] = (Number.isFinite(xmin) && Number.isFinite(xmax)) ? {xmin,xmax} : null;
+        drawAll();
+      });
+      el.on('plotly_doubleclick', ()=>{
+        brush[key]=null;
+        drawAll();
+      });
+      document.getElementById(statsDiv[key]).innerHTML =
+        `Все: ${statsLine(xAll)}<br><b>Выделено: ${statsLine(xSel)}</b>`;
+    });
+  }
+
+  function updateLinks(){
+    const {sel} = splitSel();
+    const container = document.getElementById('links');
+    if(!sampleLinks.length){
+      container.innerHTML = '<em style="color:var(--muted)">Ссылки ещё не загружены.</em>';
+      return;
+    }
+    const selectedUrls = new Set(sel.map(r=>r.url).filter(isHttp));
+    let toShow;
+    if(selectedUrls.size>0){
+      const filtered = sampleLinks.filter(o => selectedUrls.has(o.url));
+      toShow = filtered.length ? filtered : sampleLinks;
+    } else {
+      toShow = sampleLinks;
+    }
+    container.innerHTML = toShow.length
+      ? toShow.map(o=>`<div><a href="${o.url}" target="_blank" rel="noopener">${o.label}</a></div>`).join('')
+      : '<em style="color:var(--muted)">Нет ссылок для текущего выделения.</em>';
+  }
+
+  function drawAll(){
+    if(!rows.length) return;
+    drawOne('price','Цена, ₸');
+    drawOne('ppm2','Цена за м², ₸/м²');
+    drawOne('area','Площадь, м²');
+    drawOne('floor','Этаж');
+    updateLinks();
+    // лог по активным "кистям"
+    const active = Object.entries(brush)
+      .filter(([k,v])=>!!v)
+      .map(([k,v])=>`${k}: ${Math.round(v.xmin)}–${Math.round(v.xmax)}`);
+    document.getElementById('log').textContent =
+      'Активные выделения: ' + (active.join(' | ') || 'нет');
+  }
+
+  function computeAutos(){
+    const setAuto=(key)=>{
+      const arr=rows.map(r=>r[key]).filter(Number.isFinite);
+      const min=arr.length?Math.min(...arr):null;
+      const max=arr.length?Math.max(...arr):null;
+      document.getElementById('min_'+key).value = min ?? '';
+      document.getElementById('max_'+key).value = max ?? '';
+      filters[key].min = min;
+      filters[key].max = max;
+    };
+    setAuto('price');
+    setAuto('ppm2');
+    setAuto('area');
+    setAuto('floor');
+  }
+
+  // Панель управления (Применить / Сброс)
+  document.addEventListener('click', (e)=>{
+    const applyKey = e.target.getAttribute('data-apply');
+    const resetKey = e.target.getAttribute('data-reset');
+    if(applyKey){
+      const nbins = Number(document.getElementById('bins_'+applyKey).value) || filters[applyKey].nbins;
+      const min = Number(document.getElementById('min_'+applyKey).value);
+      const max = Number(document.getElementById('max_'+applyKey).value);
+      filters[applyKey].nbins = Math.max(1, Math.min(200, nbins));
+      filters[applyKey].min = Number.isFinite(min)? min : null;
+      filters[applyKey].max = Number.isFinite(max)? max : null;
+      drawAll();
+    }
+    if(resetKey){
+      document.getElementById('bins_'+resetKey).value = (resetKey==='floor'?30:40);
+      filters[resetKey].nbins = (resetKey==='floor'?30:40);
+      document.getElementById('min_'+resetKey).value = '';
+      document.getElementById('max_'+resetKey).value = '';
+      filters[resetKey].min = null;
+      filters[resetKey].max = null;
+      brush[resetKey] = null;
+      drawAll();
+    }
+  });
+
+  // Загрузка основного файла client_zero_target_clean.csv
+  async function loadMainData(){
+    try{
+      const resp = await fetch('client_zero_target_clean.csv');
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const text = await resp.text();
+      rows = parseAny(text);
+      if(!rows.length){
+        document.getElementById('log').textContent =
+          'Не удалось разобрать данные client_zero_target_clean.csv';
+        return;
+      }
+      document.getElementById('log').textContent =
+        `Загружено ${rows.length} строк. Потяните мышью по любой гистограмме для выделения; двойной клик — сброс.`;
+      computeAutos();
+      drawAll();
+    } catch(err){
+      document.getElementById('log').textContent =
+        'Ошибка загрузки данных: ' + err.message;
+    }
+  }
+
+  // Загрузка sample50.csv и генерация label вида link_0001
+  async function loadSampleLinks(){
+    try{
+      const resp = await fetch('sample50.csv');
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const text = await resp.text();
+      const lines = text.trim().split(/\r?\n/);
+      if(!lines.length){
+        document.getElementById('links').innerHTML =
+          '<em style="color:var(--muted)">Файл sample50.csv пустой.</em>';
+        return;
+      }
+      const header = lines.shift().split(',');
+      let linkIdx = header.findIndex(h => h.toLowerCase().includes('link'));
+      if(linkIdx < 0) linkIdx = 0;
+      const urlsRaw = [];
+      for(const line of lines){
+        if(!line.trim()) continue;
+        const cols = line.split(',');
+        const u = (cols[linkIdx] || '').trim();
+        if(u) urlsRaw.push(u);
+      }
+      const uniqueUrls = [...new Set(urlsRaw)];
+      const used = new Set();
+      function randomLabel(){
+        // случайное число 1–3000, с leading zeros
+        let num;
+        let tries = 0;
+        do{
+          num = Math.floor(Math.random()*3000) + 1; // 1..3000
+          tries++;
+          if(tries>5000) break; // защита от зацикливания
+        } while(used.has(num));
+        used.add(num);
+        const suffix = String(num).padStart(4,'0');
+        return 'link_' + suffix;
+      }
+      sampleLinks = uniqueUrls.map(u => ({url:u, label:randomLabel()}));
+      updateLinks(); // обновить блок ссылок, если данные уже загружены
+    } catch(err){
+      document.getElementById('links').innerHTML =
+        '<em style="color:var(--muted)">Ошибка загрузки sample50.csv: '+err.message+'</em>';
+    }
+  }
+
+  // Инициализация
+  document.addEventListener('DOMContentLoaded', ()=>{
+    loadMainData();
+    loadSampleLinks();
+  });
+})();
+</script>
+</body>
+</html>
